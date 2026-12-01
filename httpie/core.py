@@ -66,6 +66,13 @@ def raw_main(
         if include_traceback:
             raise
 
+
+    def _handle_abort_or_exit(status: ExitStatus) -> ExitStatus:
+        env.stderr.write('\n')
+        if include_traceback:
+            raise
+        return status
+
     if include_debug_info:
         print_debug_info(env)
         if args == ['--debug']:
@@ -84,16 +91,10 @@ def raw_main(
             raise
         exit_status = ExitStatus.ERROR
     except KeyboardInterrupt:
-        env.stderr.write('\n')
-        if include_traceback:
-            raise
-        exit_status = ExitStatus.ERROR_CTRL_C
+        exit_status = _handle_abort_or_exit(ExitStatus.ERROR_CTRL_C)
     except SystemExit as e:
         if e.code != ExitStatus.SUCCESS:
-            env.stderr.write('\n')
-            if include_traceback:
-                raise
-            exit_status = ExitStatus.ERROR
+            exit_status = _handle_abort_or_exit(ExitStatus.ERROR)
     else:
         check_updates(env)
         try:
@@ -102,16 +103,10 @@ def raw_main(
                 env=env,
             )
         except KeyboardInterrupt:
-            env.stderr.write('\n')
-            if include_traceback:
-                raise
-            exit_status = ExitStatus.ERROR_CTRL_C
+            exit_status = _handle_abort_or_exit(ExitStatus.ERROR_CTRL_C)
         except SystemExit as e:
             if e.code != ExitStatus.SUCCESS:
-                env.stderr.write('\n')
-                if include_traceback:
-                    raise
-                exit_status = ExitStatus.ERROR
+                exit_status = _handle_abort_or_exit(ExitStatus.ERROR)
         except requests.Timeout:
             exit_status = ExitStatus.ERROR_TIMEOUT
             env.log_error(f'Request timed out ({parsed_args.timeout}s).')
